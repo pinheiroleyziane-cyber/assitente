@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assistente Inteligente de Atividades</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            800: '#3730a3',
+                            900: '#312e81'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col font-sans">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo & Title -->
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-500 flex items-center justify-center text-white shadow-md shadow-brand-500/20">
+                        <i data-lucide="check-square" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center space-x-2">
+                            <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">ASSISTENTE INTELIGENTE</h1>
+                            <span class="text-xs font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand-100 text-brand-700">Atividades</span>
+                        </div>
+                        <p class="text-xs text-slate-500 hidden sm:block">Gestão de cronograma, importação de planilhas e IA</p>
+                    </div>
+                </div>
+
+                <!-- Action Controls & Assistant Trigger -->
+                <div class="flex items-center space-x-2 sm:space-x-3">
+                    <button id="btn-quick-new-task" class="inline-flex items-center space-x-1.5 px-3.5 py-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium rounded-lg shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-1">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Nova Atividade</span>
+                    </button>
+                    
+                    <button id="btn-open-audio-modal" class="inline-flex items-center space-x-1.5 px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-sm font-medium rounded-lg transition-all" title="Gravar ou enviar comando de voz">
+                        <i data-lucide="mic" class="w-4 h-4 text-emerald-600 animate-pulse"></i>
+                        <span class="hidden md:inline">Entrada por Voz</span>
+                    </button>
+
+                    <button id="btn-toggle-assistant" class="inline-flex items-center space-x-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium rounded-lg shadow-sm transition-all relative">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+                        <span>Assistente IA</span>
+                        <span class="w-2 h-2 rounded-full bg-amber-400 absolute top-1.5 right-1.5 animate-ping"></span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <nav class="flex space-x-1 sm:space-x-4 border-t border-slate-100 pt-1 -mb-px overflow-x-auto scrollbar-none" aria-label="Tabs">
+                <button class="nav-tab active-tab" data-tab="dashboard">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4 mr-2"></i>
+                    <span>Meu Cronograma</span>
+                </button>
+                <button class="nav-tab" data-tab="calendar">
+                    <i data-lucide="calendar" class="w-4 h-4 mr-2"></i>
+                    <span>Calendário</span>
+                </button>
+                <button class="nav-tab" data-tab="tasks">
+                    <i data-lucide="list-todo" class="w-4 h-4 mr-2"></i>
+                    <span>Todas as Atividades</span>
+                </button>
+                <button class="nav-tab" data-tab="team">
+                    <i data-lucide="users" class="w-4 h-4 mr-2"></i>
+                    <span>Equipe & Delegação</span>
+                </button>
+                <button class="nav-tab" data-tab="import">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4 mr-2"></i>
+                    <span>Importar Planilhas</span>
+                </button>
+                <button class="nav-tab" data-tab="audio">
+                    <i data-lucide="mic" class="w-4 h-4 mr-2"></i>
+                    <span>Áudio & Voz</span>
+                </button>
+                <button class="nav-tab" data-tab="undated-proposals">
+                    <i data-lucide="wand-2" class="w-4 h-4 mr-2"></i>
+                    <span>Sugestões de Prazos</span>
+                    <span id="badge-undated-count" class="ml-1.5 px-1.5 py-0.2 bg-amber-100 text-amber-800 text-xs rounded-full hidden">0</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ================= TAB 1: MEU CRONOGRAMA DIÁRIO ================= -->
+        <section id="tab-dashboard" class="tab-pane active space-y-6">
+            <!-- Top Dashboard Header with Date and Quick Metrics -->
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <span id="dash-formatted-date" class="text-sm font-semibold text-brand-600 uppercase tracking-wider">Hoje</span>
+                        <span class="inline-block w-1.5 h-1.5 rounded-full bg-slate-300"></span>
+                        <span class="text-xs text-slate-500">Cronograma Diário Otimizado</span>
+                    </div>
+                    <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">O que preciso fazer hoje</h2>
+                    <p class="text-sm text-slate-500 mt-0.5">Organizado por prioridade, prazo e status de entrega.</p>
+                </div>
+                
+                <!-- Quick Metric Badges -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <div class="px-3.5 py-2 rounded-xl bg-red-50 border border-red-200 text-red-700 flex items-center space-x-2">
+                        <i data-lucide="alert-triangle" class="w-4 h-4 text-red-500"></i>
+                        <span class="text-xs font-medium">Atrasadas:</span>
+                        <strong id="metric-overdue" class="text-sm">0</strong>
+                    </div>
+                    <div class="px-3.5 py-2 rounded-xl bg-brand-50 border border-brand-200 text-brand-800 flex items-center space-x-2">
+                        <i data-lucide="clock" class="w-4 h-4 text-brand-600"></i>
+                        <span class="text-xs font-medium">Para Hoje:</span>
+                        <strong id="metric-today" class="text-sm">0</strong>
+                    </div>
+                    <div class="px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 flex items-center space-x-2">
+                        <i data-lucide="play-circle" class="w-4 h-4 text-amber-600"></i>
+                        <span class="text-xs font-medium">Em Andamento:</span>
+                        <strong id="metric-in-progress" class="text-sm">0</strong>
+                    </div>
+                    <div class="px-3.5 py-2 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 flex items-center space-x-2">
+                        <i data-lucide="help-circle" class="w-4 h-4 text-slate-500"></i>
+                        <span class="text-xs font-medium">Sem Prazo:</span>
+                        <strong id="metric-undated" class="text-sm">0</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Overdue Warning Banner (if any) -->
+            <div id="banner-overdue" class="hidden bg-gradient-to-r from-red-500 to-rose-600 text-white p-4 rounded-2xl shadow-md flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="p-2 bg-white/20 rounded-xl">
+                        <i data-lucide="alert-octagon" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-sm sm:text-base">Atenção com Atividades Atrasadas!</h3>
+                        <p id="banner-overdue-text" class="text-xs text-red-100">Existem atividades que já ultrapassaram a data limite estipulada.</p>
+                    </div>
+                </div>
+                <button onclick="switchViewFilter('overdue')" class="px-3 py-1.5 bg-white text-red-600 hover:bg-red-50 rounded-lg text-xs font-bold transition">
+                    Ver Atrasadas
+                </button>
+            </div>
+
+            <!-- Schedule Sections Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Column 1: Hoje & Atrasadas -->
+                <div class="lg:col-span-2 space-y-6">
+                    <!-- Bloco: Tarefas de Hoje -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                        <div class="flex justify-between items-center mb-4">
+                            <div class="flex items-center space-x-2">
+                                <span class="w-3 h-3 rounded-full bg-brand-500"></span>
+                                <h3 class="font-bold text-slate-900 text-lg">Entregas de Hoje</h3>
+                            </div>
+                            <span id="badge-count-today" class="text-xs px-2.5 py-1 bg-slate-100 text-slate-600 font-semibold rounded-full">0 tarefas</span>
+                        </div>
+                        <div id="list-today-tasks" class="space-y-3">
+                            <!-- Inserido dinamicamente -->
+                            <div class="text-center py-8 text-slate-400 text-sm">Carregando cronograma...</div>
+                        </div>
+                    </div>
+
+                    <!-- Bloco: Próximos Dias -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                        <div class="flex justify-between items-center mb-4">
+                            <div class="flex items-center space-x-2">
+                                <span class="w-3 h-3 rounded-full bg-indigo-400"></span>
+                                <h3 class="font-bold text-slate-900 text-lg">Próximos Dias (Semana)</h3>
+                            </div>
+                            <span id="badge-count-next" class="text-xs px-2.5 py-1 bg-slate-100 text-slate-600 font-semibold rounded-full">0 tarefas</span>
+                        </div>
+                        <div id="list-next-tasks" class="space-y-3">
+                            <!-- Inserido dinamicamente -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Column 2: Em Andamento & Ações Rápidas -->
+                <div class="space-y-6">
+                    <!-- Bloco: Em Andamento Geral -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                        <div class="flex justify-between items-center mb-4">
+                            <div class="flex items-center space-x-2">
+                                <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+                                <h3 class="font-bold text-slate-900 text-base">Em Andamento</h3>
+                            </div>
+                            <span id="badge-count-in-progress" class="text-xs px-2.5 py-1 bg-amber-50 text-amber-700 font-semibold rounded-full">0</span>
+                        </div>
+                        <div id="list-inprogress-tasks" class="space-y-3 max-h-96 overflow-y-auto pr-1">
+                            <!-- Inserido dinamicamente -->
+                        </div>
+                    </div>
+
+                    <!-- Bloco: Assistente Rápido de Prazos -->
+                    <div class="bg-gradient-to-br from-indigo-900 to-slate-900 text-white rounded-2xl p-5 shadow-md relative overflow-hidden">
+                        <div class="relative z-10">
+                            <div class="flex items-center space-x-2 text-amber-400 text-xs font-bold uppercase tracking-wider mb-1">
+                                <i data-lucide="zap" class="w-4 h-4"></i>
+                                <span>Distribuição Inteligente</span>
+                            </div>
+                            <h4 class="font-bold text-base mb-1.5">Atividades sem Prazo?</h4>
+                            <p class="text-xs text-slate-300 mb-4 leading-relaxed">
+                                A IA nunca altera nem inventa datas sem sua autorização. Solicite uma sugestão balanceada para avaliar e aprovar.
+                            </p>
+                            <button onclick="requestUndatedSuggestions()" class="w-full py-2.5 bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold rounded-xl transition shadow flex items-center justify-center space-x-2">
+                                <i data-lucide="sparkles" class="w-4 h-4 text-amber-300"></i>
+                                <span>Sugerir Distribuição de Prazos</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 2: CALENDÁRIO SEMANAL E MENSAL ================= -->
+        <section id="tab-calendar" class="tab-pane hidden space-y-6">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Calendário de Atividades</h2>
+                    <p class="text-xs sm:text-sm text-slate-500">Visualização de prazos e compromissos da equipe.</p>
+                </div>
+                <!-- Navigation Month / Year -->
+                <div class="flex items-center space-x-2">
+                    <button id="btn-prev-month" class="p-2 border border-slate-200 rounded-lg hover:bg-slate-50">
+                        <i data-lucide="chevron-left" class="w-5 h-5 text-slate-600"></i>
+                    </button>
+                    <span id="calendar-month-label" class="font-bold text-slate-800 text-base min-w-[140px] text-center">Novembro 2026</span>
+                    <button id="btn-next-month" class="p-2 border border-slate-200 rounded-lg hover:bg-slate-50">
+                        <i data-lucide="chevron-right" class="w-5 h-5 text-slate-600"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Calendar Grid Container -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 overflow-x-auto">
+                <div class="grid grid-cols-7 gap-px bg-slate-200 rounded-xl overflow-hidden min-w-[700px]">
+                    <div class="bg-slate-100 p-2 text-center text-xs font-bold text-slate-600 uppercase">Dom</div>
+                    <div class="bg-slate-100 p-2 text-center text-xs font-bold text-slate-600 uppercase">Seg</div>
+                    <div class="bg-slate-100 p-2 text-center text-xs font-bold text-slate-600 uppercase">Ter</div>
+                    <div class="bg-slate-100 p-2 text-center text-xs font-bold text-slate-600 uppercase">Qua</div>
+                    <div class="bg-slate-100 p-2 text-center text-xs font-bold text-slate-600 uppercase">Qui</div>
+                    <div class="bg-slate-100 p-2 text-center text-xs font-bold text-slate-600 uppercase">Sex</div>
+                    <div class="bg-slate-100 p-2 text-center text-xs font-bold text-slate-600 uppercase">Sáb</div>
+                </div>
+                <div id="calendar-days-grid" class="grid grid-cols-7 gap-px bg-slate-200 rounded-b-xl overflow-hidden min-w-[700px] mt-px">
+                    <!-- Dias gerados via JavaScript -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 3: TODAS AS ATIVIDADES (TABELA RICA) ================= -->
+        <section id="tab-tasks" class="tab-pane hidden space-y-6">
+            <!-- Filter Bar & Search -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <!-- Search Input -->
+                    <div class="relative flex-1">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="filter-search" placeholder="Buscar por atividade, projeto, notas..." class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+
+                    <!-- Quick View Selectors (Tabs de Visão) -->
+                    <div class="flex flex-wrap gap-1.5">
+                        <button class="view-chip active" data-view="all">Todas</button>
+                        <button class="view-chip" data-view="my_tasks">Minhas Atividades</button>
+                        <button class="view-chip" data-view="delegated">Delegadas</button>
+                        <button class="view-chip" data-view="in_progress">Em Andamento</button>
+                        <button class="view-chip text-red-700 bg-red-50 hover:bg-red-100" data-view="overdue">Atrasadas</button>
+                        <button class="view-chip text-emerald-700 bg-emerald-50 hover:bg-emerald-100" data-view="completed">Concluídas</button>
+                        <button class="view-chip text-slate-700 bg-slate-100" data-view="undated">Sem Prazo</button>
+                    </div>
+                </div>
+
+                <!-- Secondary Filters: Responsável, Projeto, Status -->
+                <div class="flex flex-wrap items-center gap-3 pt-3 border-t border-slate-100 text-xs">
+                    <span class="text-slate-500 font-medium">Filtrar por:</span>
+                    <select id="filter-project" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none">
+                        <option value="all">Todos os Projetos</option>
+                    </select>
+                    <select id="filter-member" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none">
+                        <option value="all">Todos os Responsáveis</option>
+                    </select>
+                    <select id="filter-status" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none">
+                        <option value="all">Todos os Status</option>
+                        <option value="Não iniciada">Não iniciada</option>
+                        <option value="Em andamento">Em andamento</option>
+                        <option value="Aguardando">Aguardando</option>
+                        <option value="Concluída">Concluída</option>
+                    </select>
+                    <button id="btn-reset-filters" class="ml-auto text-brand-600 hover:text-brand-800 font-semibold">Limpar Filtros</button>
+                </div>
+            </div>
+
+            <!-- Tasks Table / Tree View -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm text-slate-600">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                            <tr>
+                                <th class="py-3 px-4 w-12 text-center">Status</th>
+                                <th class="py-3 px-4">Atividade / Subtarefa</th>
+                                <th class="py-3 px-4">Projeto</th>
+                                <th class="py-3 px-4">Responsável / Delegado</th>
+                                <th class="py-3 px-4">Prioridade</th>
+                                <th class="py-3 px-4">Prazo</th>
+                                <th class="py-3 px-4 w-28">% Conclusão</th>
+                                <th class="py-3 px-4 text-right">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-tasks-body" class="divide-y divide-slate-100">
+                            <!-- Inserido dinamicamente -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="table-empty-state" class="hidden py-12 text-center text-slate-400">
+                    <i data-lucide="inbox" class="w-12 h-12 mx-auto mb-3 text-slate-300"></i>
+                    <p class="font-medium">Nenhuma atividade encontrada com os filtros atuais.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 4: EQUIPE & DELEGAÇÃO ================= -->
+        <section id="tab-team" class="tab-pane hidden space-y-6">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Gestão de Equipe & Delegação</h2>
+                    <p class="text-xs sm:text-sm text-slate-500">Acompanhe a distribuição de tarefas e delegue demandas com facilidade.</p>
+                </div>
+                <button id="btn-modal-add-member" class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium rounded-xl shadow-sm flex items-center space-x-2">
+                    <i data-lucide="user-plus" class="w-4 h-4"></i>
+                    <span>Cadastrar Integrante</span>
+                </button>
+            </div>
+
+            <!-- Team Members Cards Grid -->
+            <div id="grid-team-members" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- Inserido dinamicamente via JS -->
+            </div>
+        </section>
+
+        <!-- ================= TAB 5: IMPORTAÇÃO DE PLANILHAS ================= -->
+        <section id="tab-import" class="tab-pane hidden space-y-6">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="flex items-center space-x-3 mb-2">
+                    <div class="p-2.5 bg-emerald-100 rounded-xl text-emerald-700">
+                        <i data-lucide="file-spreadsheet" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900">Importação de Planilhas</h2>
+                        <p class="text-xs sm:text-sm text-slate-500">Copie do Excel ou Smartsheet e cole aqui, ou faça upload de arquivos .xlsx e .csv</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Option 1: Copiar e Colar Diretamente -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 flex flex-col">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-2">
+                            <span class="w-6 h-6 rounded-full bg-brand-100 text-brand-700 text-xs font-bold flex items-center justify-center">1</span>
+                            <h3 class="font-bold text-slate-900">Copiar e Colar (Excel / Smartsheet)</h3>
+                        </div>
+                        <span class="text-xs text-slate-400">Ctrl+C no Excel -> Ctrl+V aqui</span>
+                    </div>
+                    <p class="text-xs text-slate-500">
+                        Selecione as linhas e colunas na sua planilha, copie e cole na caixa abaixo. O sistema identificará automaticamente colunas e hierarquias.
+                    </p>
+                    <textarea id="import-paste-textarea" rows="8" placeholder="Cole aqui seus dados copiados do Excel ou Smartsheet...&#10;Exemplo:&#10;Atividade&#9;Projeto&#9;Responsável&#9;Prioridade&#9;Prazo&#10;Elaborar Proposta Comercial&#9;Vendas&#9;Ana Souza&#9;Alta&#9;30/11/2026" class="w-full p-3 font-mono text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 flex-1"></textarea>
+                    
+                    <button id="btn-process-paste" class="w-full py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-medium text-sm rounded-xl transition flex items-center justify-center space-x-2 shadow">
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                        <span>Processar e Importar Conteúdo Copiado</span>
+                    </button>
+                </div>
+
+                <!-- Option 2: Upload de Arquivo -->
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center space-x-2 mb-2">
+                            <span class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold flex items-center justify-center">2</span>
+                            <h3 class="font-bold text-slate-900">Upload de Arquivo (.xlsx, .xls, .csv)</h3>
+                        </div>
+                        <p class="text-xs text-slate-500 mb-4">
+                            Faça o upload do seu arquivo de cronograma. O leitor preserva datas, responsáveis, grupos e subtarefas.
+                        </p>
+                        <!-- Drag and Drop Box -->
+                        <div id="drop-zone-file" class="border-2 border-dashed border-slate-300 hover:border-brand-500 rounded-2xl p-8 text-center cursor-pointer transition bg-slate-50/50">
+                            <i data-lucide="upload-cloud" class="w-10 h-10 text-slate-400 mx-auto mb-2"></i>
+                            <p class="text-sm font-semibold text-slate-700">Clique para selecionar ou arraste o arquivo aqui</p>
+                            <p class="text-xs text-slate-400 mt-1">Suporta arquivos Excel (.xlsx, .xls) e CSV</p>
+                            <input type="file" id="file-input-spreadsheet" accept=".xlsx,.xls,.csv" class="hidden">
+                        </div>
+                        <div id="selected-file-info" class="hidden mt-3 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 flex items-center justify-between">
+                            <span id="selected-file-name" class="font-semibold"></span>
+                            <button id="btn-clear-file" class="text-emerald-600 hover:text-emerald-900 font-bold">Remover</button>
+                        </div>
+                    </div>
+
+                    <button id="btn-upload-file" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm rounded-xl transition flex items-center justify-center space-x-2 shadow disabled:opacity-50" disabled>
+                        <i data-lucide="file-check" class="w-4 h-4"></i>
+                        <span>Processar Arquivo Selecionado</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Preview & Column Mapping Modal or Container (when data loaded) -->
+            <div id="import-preview-section" class="hidden bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h3 class="font-bold text-slate-900">Revisão e Mapeamento de Colunas</h3>
+                        <p class="text-xs text-slate-500">Confirme se as colunas foram detectadas corretamente antes de gravar no banco de dados.</p>
+                    </div>
+                    <span id="preview-row-count" class="px-2.5 py-1 bg-brand-50 text-brand-700 font-bold text-xs rounded-full">0 linhas</span>
+                </div>
+
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="w-full text-xs text-left">
+                        <thead id="preview-table-head" class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                            <!-- Headers e Mappings -->
+                        </thead>
+                        <tbody id="preview-table-body" class="divide-y divide-slate-100 text-slate-700">
+                            <!-- Linhas de amostra -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="flex justify-end space-x-3 pt-2">
+                    <button id="btn-cancel-preview" class="px-4 py-2 border border-slate-200 text-slate-600 rounded-xl hover:bg-slate-50 text-sm">Cancelar</button>
+                    <button id="btn-confirm-import-data" class="px-5 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-sm font-semibold shadow">Confirmar e Gravar no Banco</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 6: ÁUDIO & VOZ ================= -->
+        <section id="tab-audio" class="tab-pane hidden space-y-6">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="flex items-center space-x-3">
+                    <div class="p-2.5 bg-rose-100 rounded-xl text-rose-700">
+                        <i data-lucide="mic" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900">Entrada e Interpretação por Áudio</h2>
+                        <p class="text-xs sm:text-sm text-slate-500">Fale naturalmente ou envie áudios para criar tarefas, atualizar prazos e delegar demandas.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Gravador em Tempo Real -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5 text-center flex flex-col items-center justify-center">
+                    <div class="w-16 h-16 rounded-full bg-rose-50 border-4 border-rose-100 flex items-center justify-center text-rose-600 shadow-inner">
+                        <i data-lucide="mic" id="audio-record-icon" class="w-8 h-8"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-lg">Gravação de Voz ao Vivo</h3>
+                        <p class="text-xs text-slate-500 mt-1 max-w-sm">
+                            Utiliza tecnologia gratuita de reconhecimento de fala em português (Web Speech API) sem custo de tokens.
+                        </p>
+                    </div>
+
+                    <div id="audio-timer" class="text-2xl font-mono font-bold text-slate-700 hidden">00:00</div>
+
+                    <div class="flex items-center space-x-3">
+                        <button id="btn-toggle-record" class="px-6 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm rounded-xl shadow-md transition flex items-center space-x-2">
+                            <i data-lucide="mic" class="w-4 h-4"></i>
+                            <span id="btn-record-label">Iniciar Gravação</span>
+                        </button>
+                    </div>
+
+                    <!-- Transcript Box -->
+                    <div class="w-full text-left">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Transcrição do que você falou:</label>
+                        <textarea id="audio-transcript-box" rows="4" placeholder="O texto falado aparecerá aqui em tempo real. Você também pode digitar ou ajustar..." class="w-full p-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+                    </div>
+
+                    <button id="btn-interpret-audio-text" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-medium text-sm rounded-xl transition flex items-center justify-center space-x-2 shadow">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+                        <span>Interpretar Comando e Atualizar Base</span>
+                    </button>
+                </div>
+
+                <!-- Guia de Exemplos e Interpretação -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                    <h3 class="font-bold text-slate-900 flex items-center space-x-2">
+                        <i data-lucide="lightbulb" class="w-5 h-5 text-amber-500"></i>
+                        <span>Exemplos de Comandos que Você Pode Falar:</span>
+                    </h3>
+                    <div class="space-y-2.5 text-xs text-slate-600">
+                        <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 cursor-pointer hover:bg-brand-50 transition" onclick="useSampleAudioCommand(this.innerText)">
+                            <strong>"Criar atividade preparar apresentação comercial até dia 30 com prioridade alta atribuída a Carlos"</strong>
+                        </div>
+                        <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 cursor-pointer hover:bg-brand-50 transition" onclick="useSampleAudioCommand(this.innerText)">
+                            <strong>"Nova tarefa: revisar orçamento 2026 para sexta-feira no projeto Finanças"</strong>
+                        </div>
+                        <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 cursor-pointer hover:bg-brand-50 transition" onclick="useSampleAudioCommand(this.innerText)">
+                            <strong>"Marcar a atividade entrega da proposta comercial como concluída"</strong>
+                        </div>
+                        <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 cursor-pointer hover:bg-brand-50 transition" onclick="useSampleAudioCommand(this.innerText)">
+                            <strong>"Mudar prazo da atividade revisão do contrato para dia 5 de dezembro"</strong>
+                        </div>
+                        <div class="p-3 bg-slate-50 rounded-xl border border-slate-100 cursor-pointer hover:bg-brand-50 transition" onclick="useSampleAudioCommand(this.innerText)">
+                            <strong>"Delegar homologação do sistema para Mariana"</strong>
+                        </div>
+                    </div>
+
+                    <!-- Resultado da Interpretação -->
+                    <div id="audio-result-box" class="hidden p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+                        <h4 class="font-bold text-xs text-slate-800 uppercase tracking-wider">Ação Identificada pela IA:</h4>
+                        <div id="audio-result-details" class="text-xs text-slate-700 space-y-1"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 7: SUGESTÕES DE PRAZOS (ATIVIDADES SEM PRAZO) ================= -->
+        <section id="tab-undated-proposals" class="tab-pane hidden space-y-6">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Distribuição Sugerida para Aprovação</h2>
+                    <p class="text-xs sm:text-sm text-slate-500">
+                        Atividades importadas sem prazo. O sistema sugere uma distribuição balanceada que você pode aprovar ou ajustar.
+                    </p>
+                </div>
+                <button id="btn-generate-suggestions" class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl shadow-sm flex items-center space-x-2">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    <span>Recalcular Sugestões</span>
+                </button>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-4 bg-amber-50 border-b border-amber-200 flex items-center justify-between">
+                    <div class="flex items-center space-x-2 text-xs text-amber-900">
+                        <i data-lucide="shield-check" class="w-4 h-4 text-amber-700"></i>
+                        <span><strong>Regra de Segurança:</strong> As datas sugeridas abaixo NÃO são gravadas no cronograma final até que você clique em <strong>"Aprovar Distribuição"</strong>.</span>
+                    </div>
+                    <button id="btn-approve-all-suggestions" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow transition">
+                        Aprovar Distribuição
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm text-slate-600">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
+                            <tr>
+                                <th class="py-3 px-4 w-10 text-center">
+                                    <input type="checkbox" id="check-select-all-suggestions" checked class="rounded text-brand-600">
+                                </th>
+                                <th class="py-3 px-4">Atividade</th>
+                                <th class="py-3 px-4">Projeto</th>
+                                <th class="py-3 px-4">Responsável</th>
+                                <th class="py-3 px-4">Prioridade</th>
+                                <th class="py-3 px-4">Data Sugerida</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-suggestions-body" class="divide-y divide-slate-100">
+                            <!-- Inserido via JS -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="suggestions-empty-state" class="py-12 text-center text-slate-400">
+                    <i data-lucide="check-circle" class="w-12 h-12 mx-auto mb-2 text-emerald-400"></i>
+                    <p class="font-medium text-slate-600">Não há atividades sem prazo aguardando distribuição.</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ================= FLOATING AI ASSISTANT DRAWER ================= -->
+    <div id="assistant-drawer" class="fixed inset-y-0 right-0 w-full sm:w-96 bg-white shadow-2xl z-50 transform translate-x-full transition-transform duration-300 ease-in-out border-l border-slate-200 flex flex-col">
+        <!-- Drawer Header -->
+        <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
+            <div class="flex items-center space-x-2.5">
+                <div class="p-1.5 bg-brand-500 rounded-lg text-white">
+                    <i data-lucide="bot" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-sm">Assistente IA</h3>
+                    <p class="text-[11px] text-slate-400">Consultas de atividades e prazos</p>
+                </div>
+            </div>
+            <button id="btn-close-assistant" class="p-1 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-white">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- Quick Question Chips -->
+        <div class="p-3 bg-slate-50 border-b border-slate-200 overflow-x-auto whitespace-nowrap scrollbar-none">
+            <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2">Perguntas Rápidas:</div>
+            <div class="flex flex-wrap gap-1.5">
+                <button class="ai-chip" onclick="askAiQuestion('O que preciso fazer hoje?')">O que preciso fazer hoje?</button>
+                <button class="ai-chip" onclick="askAiQuestion('O que tenho para entregar dia 30?')">O que entregar dia 30?</button>
+                <button class="ai-chip" onclick="askAiQuestion('Quais atividades posso delegar?')">O que posso delegar?</button>
+                <button class="ai-chip" onclick="askAiQuestion('O que está atrasado?')">O que está atrasado?</button>
+                <button class="ai-chip" onclick="askAiQuestion('Quais atividades estão com cada responsável?')">Carga da equipe</button>
+                <button class="ai-chip" onclick="askAiQuestion('Como está minha programação desta semana?')">Semana atual</button>
+            </div>
+        </div>
+
+        <!-- Chat Conversation Messages -->
+        <div id="assistant-messages" class="flex-1 p-4 overflow-y-auto space-y-4 text-xs">
+            <div class="p-3 rounded-2xl bg-slate-100 text-slate-800 rounded-tl-none">
+                Olá! Eu sou seu **Assistente Inteligente de Atividades**. Posso analisar seus prazos, sugerir delegações e responder qualquer dúvida sobre suas demandas. Como posso ajudar agora?
+            </div>
+        </div>
+
+        <!-- Chat Input Form -->
+        <div class="p-3 border-t border-slate-200 bg-white">
+            <form id="assistant-chat-form" class="flex items-center space-x-2">
+                <input type="text" id="assistant-input-query" placeholder="Pergunte sobre seus prazos ou equipe..." class="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+                <button type="submit" class="p-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl shadow transition">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Backdrop for Drawer -->
+    <div id="drawer-backdrop" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-40 hidden"></div>
+
+    <!-- ================= MODAL: NOVA / EDITAR ATIVIDADE ================= -->
+    <div id="modal-task" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm hidden">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div class="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                <h3 id="modal-task-title" class="font-bold text-slate-900 text-lg">Nova Atividade</h3>
+                <button onclick="closeTaskModal()" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="form-task" class="p-5 space-y-4 text-xs">
+                <input type="hidden" id="task-id">
+
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Título da Atividade *</label>
+                    <input type="text" id="task-title" required class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Projeto</label>
+                        <input type="text" id="task-project" value="Geral" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Prioridade</label>
+                        <select id="task-priority" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:outline-none">
+                            <option value="Alta">Alta</option>
+                            <option value="Média" selected>Média</option>
+                            <option value="Baixa">Baixa</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Responsável Principal</label>
+                        <select id="task-owner" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:outline-none"></select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Delegado para (Executor)</label>
+                        <select id="task-assigned" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:outline-none"></select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Data Início</label>
+                        <input type="date" id="task-start-date" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Data de Entrega (Prazo)</label>
+                        <input type="date" id="task-due-date" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Status</label>
+                        <select id="task-status" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:outline-none">
+                            <option value="Não iniciada">Não iniciada</option>
+                            <option value="Em andamento">Em andamento</option>
+                            <option value="Aguardando">Aguardando</option>
+                            <option value="Concluída">Concluída</option>
+                        </select>
+                    </div>
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <label class="font-semibold text-slate-700">% Concluído</label>
+                            <span id="task-progress-label" class="font-bold text-brand-600">0%</span>
+                        </div>
+                        <input type="range" id="task-progress" min="0" max="100" value="0" class="w-full accent-brand-600">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Observações / Notas</label>
+                    <textarea id="task-notes" rows="2" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:outline-none"></textarea>
+                </div>
+
+                <div class="flex justify-end space-x-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeTaskModal()" class="px-4 py-2 border border-slate-200 text-slate-600 rounded-xl hover:bg-slate-50">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 bg-brand-600 hover:bg-brand-700 text-white font-semibold rounded-xl shadow">Salvar Atividade</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: CADASTRAR INTEGRANTE DA EQUIPE ================= -->
+    <div id="modal-member" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm hidden">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-sm w-full overflow-hidden">
+            <div class="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                <h3 class="font-bold text-slate-900 text-base">Novo Integrante da Equipe</h3>
+                <button onclick="closeMemberModal()" class="p-1 text-slate-400 hover:text-slate-600 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="form-member" class="p-5 space-y-4 text-xs">
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Nome Completo *</label>
+                    <input type="text" id="member-name" required placeholder="Ex: Roberto Gomes" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Função / Cargo</label>
+                    <input type="text" id="member-role" placeholder="Ex: Coordenador de Operações" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">E-mail</label>
+                    <input type="email" id="member-email" placeholder="roberto@empresa.com" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Cor do Avatar</label>
+                    <div class="flex items-center space-x-2">
+                        <input type="color" id="member-color" value="#4f46e5" class="w-10 h-8 rounded border border-slate-200 cursor-pointer">
+                        <span class="text-slate-400 text-[11px]">Identificador visual nas atividades</span>
+                    </div>
+                </div>
+                <div class="flex justify-end space-x-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeMemberModal()" class="px-4 py-2 border border-slate-200 text-slate-600 rounded-xl hover:bg-slate-50">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white font-semibold rounded-xl shadow">Cadastrar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: ALERTA DE DUPLICIDADE DE ÁUDIO ================= -->
+    <div id="modal-duplicate" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm hidden">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 text-center space-y-4">
+            <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h3 class="font-bold text-slate-900 text-base">Atividade Similar Detectada</h3>
+                <p class="text-xs text-slate-500 mt-1">Para evitar duplicidades, o sistema identificou que já existe uma atividade muito semelhante cadastrada:</p>
+            </div>
+            <div id="duplicate-details-card" class="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs text-left">
+                <!-- Preenchido via JS -->
+            </div>
+            <div class="flex justify-center space-x-3 pt-2">
+                <button id="btn-duplicate-update" class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-semibold shadow">
+                    Atualizar Existente
+                </button>
+                <button id="btn-duplicate-force" class="px-4 py-2 border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-xl text-xs font-semibold">
+                    Criar Nova Mesmo Assim
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
+
+    <!-- Application Script -->
+    <script src="/app.js"></script>
+    <script>
+        // Inicializa ícones Lucide
+        lucide.createIcons();
+    </script>
+</body>
+</html>
